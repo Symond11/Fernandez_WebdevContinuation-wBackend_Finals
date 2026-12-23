@@ -1,6 +1,6 @@
-# HAVEN | Web Development Finals
+# HAVEN | Web Development Finals na naay backend
 
-The FastAPI backend serves the original midterm pages at / and provides an interactive API at /docs. Open the site through FastAPI. Register a new account. Old browser accounts are not migrated. The forms use fetch and keep the JWT in sessionStorage for the current tab. On the feed or your profile, choose **Edit** under your own post, change the text and select **Save** or **Cancel**. Choose **Delete** and confirm to remove a post and its replies and likes. Other members can like and reply, but only the author can edit or delete a post. Use fictional data for the prototype.
+HAVEN is a community feed built with FastAPI, SQLModel and SQLite. Members can publish posts, like and reply to other members' posts, and update their own bio. Only the author can edit or delete a post. Deleting a post also removes its replies and likes.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ python -m venv .venv
 
 Once setup is complete, start HAVEN again with just the last command.
 
-Open [Swagger UI](http://127.0.0.1:8000/docs) or the [HAVEN site](http://127.0.0.1:8000/). Stop the server with Ctrl+C.
+Open [HAVEN](http://127.0.0.1:8000/) through the running server. Register a new account using fictional data. The first run creates an empty local database. Stop the server with Ctrl+C.
 
 ## Test manually with Postman
 
@@ -90,19 +90,13 @@ In the same GET tab, change the URL to `http://127.0.0.1:8000/me`. Keep the same
 - **Authentication (401).** Send GET `http://127.0.0.1:8000/posts` with **Authorization > No Auth**. Expect **401 Unauthorized** because HAVEN cannot identify the caller. If you get 401 unexpectedly, log in again and paste the fresh token into the GET request.
 - **Authorization (403).** Register a second test account and repeat step 1 with its credentials. Use the second account's Bearer Token to send DELETE `http://127.0.0.1:8000/posts/{post_id}`. Replace `{post_id}` with the first account's test post ID. Expect **403 Forbidden** because only the author can delete that post. Send GET `/posts` again to confirm the post is still there.
 
-## Manual demonstration in Swagger
+### 5. Edit a post, delete it and log out
 
-1. Expand POST /register, select **Try it out**, paste the following JSON and click **Execute**. Repeat with a second username such as ben.
+Use the original author's Bearer Token for each request. Replace `{post_id}` with the post's `id`, not the user's `author_id`.
 
-   ```json
-   {"name":"ana","password":"Sample123!"}
-   ```
-
-2. Send the same JSON to POST /login. Copy the access_token value without quotes. Select **Authorize**, paste only the token, then confirm. Swagger adds the Bearer prefix.
-3. Create a post with POST /posts using `{"content":"Hello HAVEN"}`. Record the returned id. GET /posts shows the post with mine set to true.
-4. Log in as ben. In **Authorize**, clear the previous token and enter Ben's token. GET /posts now shows mine as false. Ben can like the post or reply. PUT and DELETE on Ana's post return 403.
-5. Switch back to Ana's token. PUT /posts/{post_id} with `{"content":"Updated"}` succeeds. DELETE removes the post and its replies and likes.
-6. Call POST /logout. Reusing that token on GET /me returns 401. Clearing Swagger's token alone only removes it from Swagger.
+1. Send **PUT** `http://127.0.0.1:8000/posts/{post_id}` with **Body > raw > JSON** set to `{"content":"Updated post"}`. Check the change with **GET** `/posts`.
+2. Send **DELETE** to the same post URL with an empty body. Check **GET** `/posts` again to confirm the post is gone.
+3. Send **POST** `http://127.0.0.1:8000/logout`. Reuse the same token for **GET** `/me` and expect **401 Unauthorized**.
 
 ## API reference
 
