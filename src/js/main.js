@@ -1,265 +1,125 @@
-/**
- * ==============================================================================
- * HAVEN SOCIAL - PRIVACY-FIRST SOCIAL MEDIA PROTOTYPE
- * Script: src/js/main.js
- * 
- * Simple Vanilla JavaScript logic for student web development:
- * - Uses localStorage to save users, posts, and login session.
- * - Uses alert(), console.log(), and document.location.href as practiced in lecture.
- * ==============================================================================
- */
+// keeps the login in this tab. FastAPI checks the token on every protected request.
 
-// Keys used in localStorage
-const STORAGE_KEYS = {
-  CURRENT_USER: 'haven_current_user',
-  USERS: 'haven_users',
-  POSTS: 'haven_posts',
-  SETTINGS: 'haven_settings'
-};
-
-// Initial base users (includes instructor's sample user 'qwer' / '1234')
-const DEFAULT_USERS = [
-  {
-    username: 'qwer',
-    password: '1234',
-    displayName: 'Student Pioneer',
-    bio: 'Protecting personal data from AI scrapers. Simple and private.',
-    joinedDate: 'October 2026',
-    shieldStatus: 'Protected (No AI Scraping)'
-  },
-  {
-    username: 'alice',
-    password: 'password123',
-    displayName: 'Alice Cipher',
-    bio: 'Data privacy advocate. Keeping social interaction human-only.',
-    joinedDate: 'September 2026',
-    shieldStatus: 'Protected (No AI Scraping)'
-  }
-];
-
-// Initial starter posts
-const DEFAULT_POSTS = [
-  {
-    id: 1,
-    author: 'Alice Cipher',
-    username: 'alice',
-    timestamp: '10 minutes ago',
-    privacyBadge: 'Anti-AI Shielded',
-    privacyType: 'shielded',
-    content: 'Welcome to Haven! Traditional social networks scrape our posts to feed machine learning datasets. Here, we prioritize human privacy and keep our data sovereign.',
-    likes: 5,
-    likedBy: [],
-    comments: [
-      { author: 'qwer', text: 'Glad to be here! Clean, simple, and safe from scrapers.' }
-    ]
-  },
-  {
-    id: 2,
-    author: 'Student Pioneer',
-    username: 'qwer',
-    timestamp: '1 hour ago',
-    privacyBadge: 'Zero Metadata',
-    privacyType: 'zeroscrape',
-    content: 'Testing the client-side metadata stripper. All tracking tags are removed before displaying posts. No AI models allowed!',
-    likes: 12,
-    likedBy: ['qwer'],
-    comments: []
-  }
-];
-
-// 1. Initialize data in localStorage if not already present
-function initializeData() {
-  if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(DEFAULT_USERS));
-    console.log('Default users initialized in localStorage.');
-  }
-
-  if (!localStorage.getItem(STORAGE_KEYS.POSTS)) {
-    localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(DEFAULT_POSTS));
-    console.log('Default posts initialized in localStorage.');
-  }
-
-  if (!localStorage.getItem(STORAGE_KEYS.SETTINGS)) {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({
-      blockAiScrapers: true,
-      stripExifMetadata: true,
-      ephemeralPostExpiry: false
-    }));
-  }
-}
-
-// 2. Auth: Get Current User
 function getCurrentUser() {
-  const user = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-  return user ? JSON.parse(user) : null;
+  return JSON.parse(sessionStorage.getItem('havenUser'));
 }
 
-// 3. Auth: Login Function (like instructor sample)
-function loginUser(username, password) {
-  console.log('Attempting login for:', username);
-
-  const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-  const match = users.find(u => u.username === username && u.password === password);
-
-  if (match) {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(match));
-    console.log('Login success for:', username);
-    return { success: true, user: match };
-  } else {
-    console.log('Login failed for:', username);
-    return { success: false, message: 'Invalid username or password! You can use demo user "qwer" with password "1234"' };
-  }
+function clearLogin() {
+  sessionStorage.removeItem('havenToken');
+  sessionStorage.removeItem('havenUser');
 }
 
-// 4. Auth: Register / Sign Up Function
-function registerUser(displayName, username, password) {
-  const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-  const exists = users.some(u => u.username.toLowerCase() === username.toLowerCase());
-
-  if (exists) {
-    return { success: false, message: 'Username is already taken. Please choose another.' };
+async function request(path, method = 'GET', data) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = sessionStorage.getItem('havenToken');
+  if (token) headers.Authorization = 'Bearer ' + token;
+  try {
+    const response = await fetch(path, { method, headers, body: JSON.stringify(data), cache: 'no-store' });
+    const result = await response.json();
+    if (response.ok) return result;
+    if (response.status === 401 && path !== '/login') {
+      clearLogin();
+      location.replace('/pages/login.html');
+    } else {
+      alert(typeof result.detail === 'string' ? result.detail : 'Please check your input and try again.');
+    }
+  } catch {
+    alert('Cannot reach HAVEN. Open the site through the FastAPI server.');
   }
-
-  const newUser = {
-    username: username,
-    password: password,
-    displayName: displayName,
-    bio: 'New member defending digital privacy.',
-    joinedDate: 'Today',
-    shieldStatus: 'Protected (No AI Scraping)'
-  };
-
-  users.push(newUser);
-  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-  localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(newUser));
-
-  console.log('New user registered:', newUser);
-  return { success: true, user: newUser };
+  return null;
 }
 
-// 5. Auth: Logout Function
-function logoutUser() {
-  localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-  alert('You have logged out.');
-  document.location.href = 'login.html';
-}
-
-// 6. Feed: Add a New Post
-function addPost(content, privacyType = 'shielded') {
-  const currentUser = getCurrentUser();
-  if (!currentUser) {
-    alert('Please log in first to create a post.');
-    document.location.href = 'login.html';
-    return false;
-  }
-
-  if (!content || content.trim() === '') {
-    alert('Post cannot be empty.');
-    return false;
-  }
-
-  const badgeMap = {
-    shielded: 'Anti-AI Shielded',
-    zeroscrape: 'Zero-Scrape Tag',
-    ephemeral: 'Ephemeral (24h)'
-  };
-
-  const newPost = {
-    id: Date.now(),
-    author: currentUser.displayName || currentUser.username,
-    username: currentUser.username,
-    timestamp: 'Just now',
-    privacyBadge: badgeMap[privacyType] || 'Anti-AI Shielded',
-    privacyType: privacyType,
-    content: content.trim(),
-    likes: 0,
-    likedBy: [],
-    comments: []
-  };
-
-  const posts = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]');
-  posts.unshift(newPost); // Add to the top of list
-  localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
-
-  console.log('New post published:', newPost);
+async function loginUser(name, password) {
+  const result = await request('/login', 'POST', { name, password });
+  if (!result) return false;
+  sessionStorage.setItem('havenToken', result.access_token);
+  sessionStorage.setItem('havenUser', JSON.stringify(result.user));
   return true;
 }
 
-// 7. Feed: Like / Unlike a Post
-function togglePostLike(postId) {
-  const currentUser = getCurrentUser();
-  if (!currentUser) {
-    alert('Please log in to like posts.');
-    return;
-  }
+async function registerUser(display_name, name, password) {
+  const created = await request('/register', 'POST', { display_name, name, password });
+  return created && loginUser(name, password);
+}
 
-  const posts = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]');
-  const post = posts.find(p => p.id === postId);
+async function logoutUser() {
+  await request('/logout', 'POST');
+  clearLogin();
+  location.replace('/pages/login.html');
+}
 
-  if (post) {
-    if (!post.likedBy) post.likedBy = [];
-    const index = post.likedBy.indexOf(currentUser.username);
+async function readPosts() {
+  const result = await request('/posts');
+  return result ? result.posts.map(post => ({
+    ...post,
+    timestamp: new Date(post.created * 1000).toLocaleString(),
+  })) : [];
+}
 
-    if (index === -1) {
-      post.likedBy.push(currentUser.username);
-      post.likes = (post.likes || 0) + 1;
-    } else {
-      post.likedBy.splice(index, 1);
-      post.likes = Math.max(0, (post.likes || 1) - 1);
-    }
+// Both pages use the API's ownership flag. FastAPI checks ownership again on save and delete.
+function postBody(post) {
+  const text = `<div class="post-content" id="text-${post.id}">${escapeText(post.content)}</div>`;
+  if (!post.mine) return text;
+  return `${text}
+    <div id="actions-${post.id}" class="form-group">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="editPost(${post.id}, true)">Edit</button>
+      <button type="button" class="btn btn-danger btn-sm" onclick="deletePost(${post.id})">Delete</button>
+    </div>
+    <form id="edit-${post.id}" class="form-group" hidden onsubmit="savePost(event, ${post.id})">
+      <textarea name="content" aria-label="Edit post" rows="3" maxlength="2000" required></textarea>
+      <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="editPost(${post.id}, false)">Cancel</button>
+    </form>`;
+}
 
-    localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
-    renderFeed();
+function editPost(id, editing) {
+  const text = document.getElementById('text-' + id);
+  const form = document.getElementById('edit-' + id);
+  text.hidden = editing;
+  document.getElementById('actions-' + id).hidden = editing;
+  form.hidden = !editing;
+  if (editing) {
+    const input = form.elements.namedItem('content');
+    input.value = text.textContent;
+    input.focus();
   }
 }
 
-// 8. Feed: Add Comment to a Post
-function addPostComment(postId, commentText) {
-  const currentUser = getCurrentUser();
-  if (!currentUser) {
-    alert('Please log in to comment.');
-    return;
-  }
-
-  if (!commentText || commentText.trim() === '') return;
-
-  const posts = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]');
-  const post = posts.find(p => p.id === postId);
-
-  if (post) {
-    if (!post.comments) post.comments = [];
-    post.comments.push({
-      author: currentUser.username,
-      text: commentText.trim()
-    });
-
-    localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
-    renderFeed();
-  }
+function refreshPosts() {
+  return document.getElementById('feed-container') ? renderFeed() : renderProfile();
 }
 
-// 9. Feed: Render Posts into the page
-function renderFeed(filter = 'all') {
+async function savePost(event, id) {
+  event.preventDefault();
+  const content = event.currentTarget.elements.namedItem('content').value.trim();
+  if (!content) return alert('Please enter some text.');
+  if (await request('/posts/' + id, 'PUT', { content })) await refreshPosts();
+}
+
+async function deletePost(id) {
+  if (!confirm('Delete this post and all its replies and likes? This cannot be undone.')) return;
+  if (await request('/posts/' + id, 'DELETE')) await refreshPosts();
+}
+
+async function togglePostLike(id) {
+  if (await request('/posts/' + id + '/like', 'POST')) renderFeed();
+}
+
+async function renderFeed() {
   const feedContainer = document.getElementById('feed-container');
   if (!feedContainer) return;
 
-  const currentUser = getCurrentUser();
-  const posts = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]');
+  const posts = await readPosts();
 
-  const filtered = posts.filter(post => {
-    if (filter === 'all') return true;
-    return post.privacyType === filter;
-  });
-
-  if (filtered.length === 0) {
-    feedContainer.innerHTML = '<div class="box"><p>No posts in this category yet.</p></div>';
+  if (posts.length === 0) {
+    feedContainer.innerHTML = '<div class="box"><p>No posts yet.</p></div>';
     return;
   }
 
   let html = '';
-  for (let i = 0; i < filtered.length; i++) {
-    const post = filtered[i];
-    const isLiked = currentUser && post.likedBy && post.likedBy.includes(currentUser.username);
+  for (let i = 0; i < posts.length; i++) {
+    const post = posts[i];
+    const isLiked = post.liked;
 
     // Build comments list
     let commentsHtml = '';
@@ -282,18 +142,15 @@ function renderFeed(filter = 'all') {
             <span class="post-author">${escapeText(post.author)}</span> 
             <span class="post-meta">(@${escapeText(post.username)} • ${post.timestamp})</span>
           </div>
-          <span class="post-tag">${post.privacyBadge}</span>
+
         </div>
 
-        <div class="post-content">
-          ${escapeText(post.content)}
-        </div>
+        ${postBody(post)}
 
         <div class="post-actions">
           <button type="button" class="btn btn-secondary btn-sm" onclick="togglePostLike(${post.id})">
             ${isLiked ? '❤️ Liked' : '🤍 Like'} (${post.likes || 0})
           </button>
-          <span class="post-meta">Protected from AI scraping</span>
         </div>
 
         <div class="comment-section">
@@ -313,41 +170,38 @@ function renderFeed(filter = 'all') {
 }
 
 // 10. Comment Form Event Handler
-function handleCommentForm(event, postId) {
+async function handleCommentForm(event, postId) {
   event.preventDefault();
   const input = document.getElementById(`comment-input-${postId}`);
   if (input) {
-    addPostComment(postId, input.value);
-    input.value = '';
+    const saved = await request('/posts/' + postId + '/comments', 'POST', { content: input.value });
+    if (saved) renderFeed();
   }
 }
 
 // 11. Profile Page Renderer
-function renderProfile() {
-  const currentUser = getCurrentUser();
+async function renderProfile() {
+  const currentUser = await request('/me');
   if (!currentUser) {
     alert('Please log in first.');
     document.location.href = 'login.html';
     return;
   }
 
+  sessionStorage.setItem('havenUser', JSON.stringify(currentUser));
   const nameEl = document.getElementById('profile-name');
   const userEl = document.getElementById('profile-handle');
   const bioEl = document.getElementById('profile-bio');
-  const shieldEl = document.getElementById('profile-shield');
-  const joinedEl = document.getElementById('profile-joined');
   const postCountEl = document.getElementById('profile-post-count');
   const postsListEl = document.getElementById('profile-posts-list');
 
   if (nameEl) nameEl.textContent = currentUser.displayName || currentUser.username;
   if (userEl) userEl.textContent = '@' + currentUser.username;
-  if (bioEl) bioEl.textContent = currentUser.bio || 'Zero AI tracking profile.';
-  if (shieldEl) shieldEl.textContent = currentUser.shieldStatus || 'Protected';
-  if (joinedEl) joinedEl.textContent = currentUser.joinedDate || 'Recently';
+  if (bioEl) bioEl.textContent = currentUser.bio || 'No bio yet.';
 
   // Find posts by this user
-  const allPosts = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]');
-  const myPosts = allPosts.filter(p => p.username === currentUser.username);
+  const allPosts = await readPosts();
+  const myPosts = allPosts.filter(p => p.mine);
 
   if (postCountEl) postCountEl.textContent = myPosts.length;
 
@@ -362,9 +216,9 @@ function renderProfile() {
           <div class="post-item">
             <div class="post-header">
               <span class="post-meta">${p.timestamp}</span>
-              <span class="post-tag">${p.privacyBadge}</span>
+
             </div>
-            <p>${escapeText(p.content)}</p>
+            ${postBody(p)}
             <span class="post-meta">Likes: ${p.likes || 0} | Comments: ${(p.comments || []).length}</span>
           </div>
         `;
@@ -374,27 +228,6 @@ function renderProfile() {
   }
 }
 
-// 12. Profile: Save Bio
-function saveProfileBio(newBio) {
-  const currentUser = getCurrentUser();
-  if (!currentUser) return;
-
-  currentUser.bio = newBio.trim();
-  localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
-
-  // Update in users array
-  const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-  const idx = users.findIndex(u => u.username === currentUser.username);
-  if (idx !== -1) {
-    users[idx].bio = currentUser.bio;
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-  }
-
-  alert('Bio updated successfully!');
-  renderProfile();
-}
-
-// 13. Update Navigation Bar according to login status
 function updateNavbar() {
   const currentUser = getCurrentUser();
   const navContainer = document.getElementById('auth-nav-items');
@@ -427,7 +260,6 @@ function escapeText(text) {
 }
 
 // Run when DOM loads
-document.addEventListener('DOMContentLoaded', function() {
-  initializeData();
+document.addEventListener('DOMContentLoaded', function () {
   updateNavbar();
 });

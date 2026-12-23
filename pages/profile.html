@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Profile | Haven Privacy Social</title>
+  <title>Profile | Haven Social</title>
   <link rel="stylesheet" href="../src/css/style.css">
 </head>
 <body>
@@ -16,7 +16,6 @@
         <a href="../index.html">Home</a>
         <a href="feed.html">Feed</a>
         <a href="about.html">About Us</a>
-        <a href="privacy.html">Privacy Tools</a>
         <a href="profile.html" class="active">Profile</a>
       </div>
 
@@ -34,14 +33,13 @@
       <div class="profile-header">
         <h1 id="profile-name">User Name</h1>
         <p style="color: #666; font-size: 14px;">
-          Handle: <strong id="profile-handle">@username</strong> | 
-          Status: <span id="profile-shield" class="post-tag">Protected</span>
+          Handle: <strong id="profile-handle">@username</strong>
         </p>
       </div>
 
       <div>
         <h3>About / Bio:</h3>
-        <p id="profile-bio">Zero AI tracking profile description.</p>
+        <p id="profile-bio">No bio yet.</p>
 
         <!-- Edit Bio Form (Hidden initially) -->
         <div id="bioEditSection" style="display: none; margin: 10px 0;">
@@ -61,33 +59,22 @@
       <table class="stats-table">
         <tr>
           <th>Total Posts Created</th>
-          <th>AI Protection Score</th>
-          <th>Account Joined</th>
         </tr>
         <tr>
           <td id="profile-post-count">0</td>
-          <td style="color: #2e7d32; font-weight: bold;">100% Shielded</td>
-          <td id="profile-joined">October 2026</td>
         </tr>
       </table>
     </div>
 
     <!-- User's Personal Posts Box -->
     <div class="box">
-      <h2>My Shielded Posts</h2>
+      <h2>My Posts</h2>
       <div id="profile-posts-list">
         <!-- Rendered by JavaScript -->
       </div>
     </div>
 
   </main>
-
-  <!-- Plain Footer -->
-  <div class="footer">
-    <div class="container">
-      <p>Haven Social Prototype &copy; 2026</p>
-    </div>
-  </div>
 
   <script src="../src/js/main.js"></script>
   <script>
@@ -116,9 +103,10 @@
       document.getElementById('btnEditBio').style.display = 'inline-block';
     }
 
-    function submitBioEdit() {
+    async function submitBioEdit() {
       const newText = document.getElementById('bioInputField').value;
-      saveProfileBio(newText);
+      if (!await request('/me', 'PUT', {bio: newText})) return;
+      await renderProfile();
       cancelBioEdit();
     }
   </script>

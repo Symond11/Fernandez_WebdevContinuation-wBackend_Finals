@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Login | Haven Privacy Social</title>
+  <title>Login | Haven Social</title>
   <link rel="stylesheet" href="../src/css/style.css">
 </head>
 <body>
@@ -16,7 +16,6 @@
         <a href="../index.html">Home</a>
         <a href="feed.html">Feed</a>
         <a href="about.html">About Us</a>
-        <a href="privacy.html">Privacy Tools</a>
       </div>
 
       <div id="auth-nav-items">
@@ -29,12 +28,12 @@
   <main class="container">
     <div class="box auth-box">
       <h2>User Login</h2>
-      <p>Log in to access your anti-AI private social feed.</p>
+      <p>Log in to join the community feed.</p>
 
       <!-- Lecture sample credentials notice -->
       <div class="demo-box">
-        <strong>Demo Credentials:</strong><br>
-        Username: <code>qwer</code> &nbsp;|&nbsp; Password: <code>1234</code>
+        <strong>New to HAVEN?</strong><br>
+        Sign up first, then log in with your username and password.
       </div>
 
       <!-- Plain Form with Simple Inputs -->
@@ -58,17 +57,10 @@
     </div>
   </main>
 
-  <!-- Plain Footer -->
-  <div class="footer">
-    <div class="container">
-      <p>Haven Social Prototype &copy; 2026</p>
-    </div>
-  </div>
-
   <script src="../src/js/main.js"></script>
   <script>
     // Simple Login Function (matches lecture pattern using document.location.href and alert)
-    function handleLoginSubmit(e) {
+    async function handleLoginSubmit(e) {
       e.preventDefault();
 
       const userInput = document.getElementById('username').value.trim();
@@ -76,13 +68,11 @@
 
       console.log('Login form submitted with user:', userInput);
 
-      const result = loginUser(userInput, passInput);
+      const result = await loginUser(userInput, passInput);
 
-      if (result.success) {
+      if (result) {
         alert('Login successful! Welcome back.');
         document.location.href = 'feed.html';
-      } else {
-        alert(result.message);
       }
     }
   </script>

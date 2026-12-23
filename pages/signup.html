@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Sign Up | Haven Privacy Social</title>
+  <title>Sign Up | Haven Social</title>
   <link rel="stylesheet" href="../src/css/style.css">
 </head>
 <body>
@@ -16,7 +16,6 @@
         <a href="../index.html">Home</a>
         <a href="feed.html">Feed</a>
         <a href="about.html">About Us</a>
-        <a href="privacy.html">Privacy Tools</a>
       </div>
 
       <div id="auth-nav-items">
@@ -29,7 +28,7 @@
   <main class="container">
     <div class="box auth-box">
       <h2>Create an Account</h2>
-      <p>Register a private profile to protect your posts from AI models.</p>
+      <p>Create a profile to publish posts and reply to other members.</p>
 
       <form id="signupForm" onsubmit="handleSignupSubmit(event)">
         <div class="form-group">
@@ -44,7 +43,7 @@
 
         <div class="form-group">
           <label for="password">Password:</label>
-          <input type="password" id="password" placeholder="Enter password" required>
+          <input type="password" id="password" placeholder="At least 8 characters" minlength="8" required>
         </div>
 
         <div class="form-group">
@@ -61,17 +60,10 @@
     </div>
   </main>
 
-  <!-- Plain Footer -->
-  <div class="footer">
-    <div class="container">
-      <p>Haven Social Prototype &copy; 2026</p>
-    </div>
-  </div>
-
   <script src="../src/js/main.js"></script>
   <script>
     // Simple Signup Handler using lecture methods
-    function handleSignupSubmit(e) {
+    async function handleSignupSubmit(e) {
       e.preventDefault();
 
       const name = document.getElementById('displayName').value.trim();
@@ -86,13 +78,11 @@
 
       console.log('Registering user:', user);
 
-      const result = registerUser(name, user, pass);
+      const result = await registerUser(name, user, pass);
 
-      if (result.success) {
+      if (result) {
         alert('Registration successful! Welcome to Haven.');
         document.location.href = 'feed.html';
-      } else {
-        alert(result.message);
       }
     }
   </script>
