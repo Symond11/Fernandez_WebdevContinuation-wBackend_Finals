@@ -178,5 +178,5 @@ def home():
     return FileResponse(root / "index.html")
 
 
-for folder in ("pages", "src", "assets"):
+for folder in ("pages", "src"):
     app.mount("/" + folder, StaticFiles(directory=root / folder))
