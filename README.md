@@ -123,4 +123,3 @@ The API requires a valid token for profile, post and logout requests. Tags are l
 - models.py defines Users, LoginSession, Post, PostLike and Comment. Each post has one author. Each like links one user to one post.
 - test.py runs against an in-memory SQLite database. Run `.\.venv\Scripts\python.exe -m unittest -v test` to check registration, token handling, ownership, profiles and page access.
 
-The structure follows the SQLModel survey activity and the FastAPI authentication example in Fernandez_HASH.
